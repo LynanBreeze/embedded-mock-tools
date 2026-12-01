@@ -481,7 +481,7 @@
   }
 
   function syncServiceWorkerMocks() {
-    if (!state.useServiceWorker) return;
+    if (!state.useServiceWorker || !state.persistenceReady) return;
     const workers = [
       navigator.serviceWorker.controller,
       state.serviceWorkerRegistration?.active,
@@ -510,16 +510,22 @@
   }
 
   function syncServiceWorkerSnapshot() {
-    if (!state.useServiceWorker) return;
-    const worker =
-      navigator.serviceWorker.controller ||
-      state.serviceWorkerRegistration?.active ||
-      state.serviceWorkerRegistration?.waiting ||
-      state.serviceWorkerRegistration?.installing;
+    if (!state.useServiceWorker || !state.persistenceReady) return;
+    const worker = new Set([
+      navigator.serviceWorker.controller,
+      state.serviceWorkerRegistration?.active,
+      state.serviceWorkerRegistration?.waiting,
+      state.serviceWorkerRegistration?.installing
+    ].filter(Boolean))
     const activeSnap = state.snapshots.find(s => s.id === state.activeSnapshotId);
-    worker?.postMessage({
+    const message = {
       type: "MOCKTOOLS_UPDATE_SNAPSHOT",
       activeSnapshotRules: activeSnap ? activeSnap.rules : null
+    }
+    worker.forEach((worker) => {
+      try {
+        worker?.postMessage(message);
+      } catch (_error) {}
     });
   }
 
